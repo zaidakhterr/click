@@ -274,11 +274,13 @@ if t.TYPE_CHECKING:
     class ChoiceInfoDict(ParamTypeInfoDict, t.Generic[_ValueT_co]):
         choices: tuple[_ValueT_co, ...]
         case_sensitive: bool
+        strip_whitespace: bool
 else:
 
     class ChoiceInfoDict(ParamTypeInfoDict):
         choices: tuple[t.Any, ...]
         case_sensitive: bool
+        strip_whitespace: bool
 
 
 class Choice(ParamType[_ValueT_co], t.Generic[_ValueT_co]):
@@ -294,6 +296,8 @@ class Choice(ParamType[_ValueT_co], t.Generic[_ValueT_co]):
 
     :param case_sensitive: Set to false to make choices case
         insensitive. Defaults to true.
+    :param strip_whitespace: Strip surrounding whitespace from choices and
+        input values before normalization and matching. Defaults to false.
 
     .. versionchanged:: 8.4.0
         Now generic in the choice value type. Parameterize with the type of
@@ -313,17 +317,23 @@ class Choice(ParamType[_ValueT_co], t.Generic[_ValueT_co]):
 
     choices: tuple[_ValueT_co, ...]
     case_sensitive: bool
+    strip_whitespace: bool
 
     def __init__(
-        self, choices: cabc.Iterable[_ValueT_co], case_sensitive: bool = True
+        self,
+        choices: cabc.Iterable[_ValueT_co],
+        case_sensitive: bool = True,
+        strip_whitespace: bool = False,
     ) -> None:
         self.choices = tuple(choices)
         self.case_sensitive = case_sensitive
+        self.strip_whitespace = strip_whitespace
 
     def to_info_dict(self) -> ChoiceInfoDict[_ValueT_co]:
         return {
             "choices": self.choices,
             "case_sensitive": self.case_sensitive,
+            "strip_whitespace": self.strip_whitespace,
             **super().to_info_dict(),
         }
 
@@ -356,6 +366,9 @@ class Choice(ParamType[_ValueT_co], t.Generic[_ValueT_co]):
         .. versionadded:: 8.2.0
         """
         normed_value = choice.name if isinstance(choice, enum.Enum) else str(choice)
+
+        if self.strip_whitespace:
+            normed_value = normed_value.strip()
 
         if ctx is not None and ctx.token_normalize_func is not None:
             normed_value = ctx.token_normalize_func(normed_value)
@@ -448,6 +461,9 @@ class Choice(ParamType[_ValueT_co], t.Generic[_ValueT_co]):
         from click.shell_completion import CompletionItem
 
         str_choices = [self.normalize_choice(choice, ctx) for choice in self.choices]
+        if self.strip_whitespace:
+            incomplete = incomplete.strip()
+
         if self.case_sensitive:
             matched = (c for c in str_choices if c.startswith(incomplete))
         else:
