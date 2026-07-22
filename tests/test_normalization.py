@@ -1,4 +1,5 @@
 import click
+import pytest
 
 CONTEXT_SETTINGS = dict(token_normalize_func=lambda x: x.lower())
 
@@ -48,6 +49,34 @@ def test_choice_normalization(runner):
         "--method [screaming_snake_case|snake_case|pascalcase|kebab-case]"
         in result.output
     )
+
+
+def test_choice_strip_whitespace(runner):
+    configured = "  PascalCase  "
+
+    @click.command(context_settings=CONTEXT_SETTINGS)
+    @click.option(
+        "--method",
+        type=click.Choice(
+            [configured, "snake_case"],
+            case_sensitive=False,
+            strip_whitespace=True,
+        ),
+    )
+    def cli(method):
+        assert method is configured
+        click.echo(method)
+
+    result = runner.invoke(cli, ["--method=  PASCALCASE  "])
+    assert not result.exception, result.output
+    assert result.output == "  PascalCase  \n"
+
+
+def test_choice_does_not_strip_whitespace_by_default():
+    choice = click.Choice(["value"])
+
+    with pytest.raises(click.BadParameter):
+        choice.convert(" value ", None, None)
 
 
 def test_command_normalization(runner):
