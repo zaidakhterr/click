@@ -308,3 +308,20 @@ def test_choice_get_invalid_choice_message():
     choice = click.Choice(["a", "b", "c"])
     message = choice.get_invalid_choice_message("d", ctx=None)
     assert message == "'d' is not one of 'a', 'b', 'c'."
+
+
+def test_choice_strip_whitespace():
+    original = "  First Choice  "
+    choice = click.Choice(
+        [original, "second"], case_sensitive=False, strip_whitespace=True
+    )
+
+    assert choice.convert("  FIRST CHOICE\t", None, None) is original
+    assert choice.convert(" second ", None, None) == "second"
+
+
+def test_choice_does_not_strip_whitespace_by_default():
+    choice = click.Choice(["first"])
+
+    with pytest.raises(click.BadParameter):
+        choice.convert(" first ", None, None)
