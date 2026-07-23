@@ -54,6 +54,23 @@ def test_range_fail(type, value, expect):
 
 
 @pytest.mark.parametrize(
+    ("value", "expected"),
+    [(True, True), (False, False), (1, True), (0, False)],
+)
+def test_bool_type_converts_bool_and_integer_values(value, expected):
+    assert click.BOOL.str_to_bool(value) is expected
+    assert click.BOOL.convert(value, None, None) is expected
+
+
+@pytest.mark.parametrize("value", [2, -1, 1.0, None, object(), [], {}])
+def test_bool_type_rejects_unsupported_non_string_values(value):
+    assert click.BOOL.str_to_bool(value) is None
+
+    with pytest.raises(click.BadParameter):
+        click.BOOL.convert(value, None, None)
+
+
+@pytest.mark.parametrize(
     ("error_message", "expected"),
     [
         ("bad value: nope", "bad value: nope"),
