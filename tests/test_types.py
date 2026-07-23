@@ -12,6 +12,31 @@ from click import FileError
 
 
 @pytest.mark.parametrize(
+    ("value", "expect"),
+    [
+        (True, True),
+        (False, False),
+        (1, True),
+        (0, False),
+        (" YES ", True),
+        ("off", False),
+    ],
+)
+def test_bool_conversion(value, expect):
+    assert click.BOOL.convert(value, None, None) is expect
+
+
+@pytest.mark.parametrize("value", [2, -1, 1.0, None, object()])
+def test_bool_conversion_unsupported_non_string(value):
+    assert click.BOOL.str_to_bool(value) is None
+
+    with pytest.raises(click.BadParameter) as exc_info:
+        click.BOOL.convert(value, None, None)
+
+    assert "is not a valid boolean" in exc_info.value.message
+
+
+@pytest.mark.parametrize(
     ("type", "value", "expect"),
     [
         (click.IntRange(0, 5), "3", 3),

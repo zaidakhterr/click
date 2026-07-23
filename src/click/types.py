@@ -795,18 +795,30 @@ class BoolParamType(ParamType[bool]):
     """
 
     @staticmethod
-    def str_to_bool(value: str | bool) -> bool | None:
-        """Convert a string to a boolean value.
+    def str_to_bool(value: t.Any) -> bool | None:
+        """Convert a value to a boolean value.
 
         If the value is already a boolean, it is returned as-is. If the value is a
-        string, it is stripped of whitespaces and lower-cased, then checked against
-        the known boolean states pre-defined in the `BoolParamType.bool_states` mapping
-        above.
+        0 or 1 integer, its boolean equivalent is returned. If the value is a string,
+        it is stripped of whitespaces and lower-cased, then checked against the known
+        boolean states pre-defined in the `BoolParamType.bool_states` mapping above.
 
-        Returns `None` if the value does not match any known boolean state.
+        Returns `None` for unsupported values or if the value does not match any known
+        boolean state.
         """
         if isinstance(value, bool):
             return value
+
+        if isinstance(value, int):
+            if value == 1:
+                return True
+            if value == 0:
+                return False
+            return None
+
+        if not isinstance(value, str):
+            return None
+
         return BoolParamType.bool_states.get(value.strip().lower())
 
     def convert(
