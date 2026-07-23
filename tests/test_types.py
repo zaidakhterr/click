@@ -308,3 +308,31 @@ def test_choice_get_invalid_choice_message():
     choice = click.Choice(["a", "b", "c"])
     message = choice.get_invalid_choice_message("d", ctx=None)
     assert message == "'d' is not one of 'a', 'b', 'c'."
+
+
+def test_choice_strip_whitespace():
+    configured_choice = "  Foo  "
+    choice = click.Choice(
+        [configured_choice], case_sensitive=False, strip_whitespace=True
+    )
+
+    assert choice.convert(" \tFOO\n", None, None) is configured_choice
+
+
+def test_choice_strip_whitespace_before_token_normalization():
+    normalized = []
+    ctx = click.Context(
+        click.Command("cli"),
+        token_normalize_func=lambda value: normalized.append(value) or value.lower(),
+    )
+    choice = click.Choice(["  Foo  "], strip_whitespace=True)
+
+    assert choice.convert(" FOO ", None, ctx) == "  Foo  "
+    assert normalized == ["FOO", "Foo"]
+
+
+def test_choice_does_not_strip_whitespace_by_default():
+    choice = click.Choice(["foo"])
+
+    with pytest.raises(click.BadParameter):
+        choice.convert(" foo ", None, None)

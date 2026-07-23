@@ -503,6 +503,20 @@ def test_choice_case_sensitive(value, expect):
     assert completions == expect
 
 
+def test_choice_strip_whitespace():
+    cli = Command(
+        "cli",
+        params=[
+            Option(
+                ["-a"],
+                type=Choice(["  apple  ", "banana"], strip_whitespace=True),
+            )
+        ],
+    )
+    completions = _get_words(cli, ["-a"], "  app")
+    assert completions == ["apple"]
+
+
 @pytest.fixture()
 def _restore_available_shells(tmpdir):
     prev_available_shells = click.shell_completion._available_shells.copy()
